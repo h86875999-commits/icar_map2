@@ -17,6 +17,10 @@
             max-height: 85vh; overflow: hidden;   /* 关键：外层隐藏，内部滚动 */
         }
 
+        .sidebar.collapsed {
+            width: fit-content;
+        }
+
         /* 折叠头部：整行都可点击 */
         .sidebar-header {
             display: flex; align-items: center; justify-content: space-between;
@@ -77,6 +81,10 @@
                 top: 10px; left: 10px; right: 10px;
                 width: auto;            /* 占满整行宽度 */
                 max-height: 70vh;
+            }
+            .sidebar.collapsed {
+                right: auto;
+                width: fit-content;
             }
             .sidebar-header { padding: 12px 14px; }
         }
