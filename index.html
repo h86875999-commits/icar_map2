@@ -8,18 +8,50 @@
         body, html { margin: 0; padding: 0; height: 100%; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
         #map { height: 100%; width: 100%; background-color: #e5e3df; }
 
-        /* 侧边栏 */
+        /* ===== 侧边栏（改造成可折叠） ===== */
         .sidebar {
             position: absolute; top: 20px; left: 20px; width: 280px;
-            background: white; padding: 15px 20px; border-radius: 12px;
+            background: #fff; border-radius: 12px;
             box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 10;
-            display: flex; flex-direction: column; max-height: 85vh; overflow-y: auto;
+            display: flex; flex-direction: column;
+            max-height: 85vh; overflow: hidden;   /* 关键：外层隐藏，内部滚动 */
         }
 
+        /* 折叠头部：整行都可点击 */
+        .sidebar-header {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 12px 16px; cursor: pointer; user-select: none;
+            font-size: 14px; font-weight: 600; color: #333;
+            border-radius: 12px;
+            transition: background .2s;
+        }
+        .sidebar-header:hover { background: #f7f7f7; }
+        .header-right { display: flex; align-items: center; gap: 8px; }
+
+        .count-badge {
+            font-size: 12px; font-weight: 600; color: #1a73e8;
+            background: #e8f0fe; padding: 2px 8px; border-radius: 10px;
+            white-space: nowrap;
+        }
+
+        .toggle-icon {
+            font-size: 12px; color: #666;
+            transition: transform .25s ease;
+        }
+        /* 折叠时箭头转向右 */
+        .sidebar.collapsed .toggle-icon { transform: rotate(-90deg); }
+
+        /* 折叠内容区 */
+        .sidebar-body {
+            padding: 0 16px 14px; overflow-y: auto;
+            display: flex; flex-direction: column;
+        }
+        .sidebar.collapsed .sidebar-body { display: none; }
+
+        /* ===== 以下为原有筛选控件样式 ===== */
         .filter-section { margin-bottom: 12px; display: flex; flex-direction: column; }
         .filter-section h4 { margin: 0 0 8px 0; font-size: 14px; color: #333; }
 
-        /* 搜索框 */
         .search-box {
             width: 100%; padding: 6px 10px; margin-bottom: 8px;
             border: 1px solid #ddd; border-radius: 6px; box-sizing: border-box;
@@ -27,46 +59,59 @@
         }
         .search-box:focus { border-color: #4285f4; }
 
-        /* 多选列表 */
         .checkbox-list {
             overflow-y: auto; max-height: 110px; border: 1px solid #eee; border-radius: 6px; padding: 8px;
         }
         .checkbox-item { display: flex; align-items: center; margin-bottom: 6px; font-size: 13px; cursor: pointer; }
         .checkbox-item input { margin-right: 8px; cursor: pointer; }
 
-        /* 结果统计 */
-        .result-count { margin-top: auto; font-size: 15px; border-top: 1px solid #eee; padding-top: 12px; font-weight: bold; }
-        .result-count span { color: black; font-size: 16px; }
-
         /* 弹窗样式 */
         .info-card { width: 260px; padding: 15px; font-family: sans-serif; }
         .info-card h3 { margin: 0 0 8px 0; font-size: 16px; color: #000; }
         .info-card p { margin: 0 0 8px 0; font-size: 13px; color: #555; line-height: 1.4; }
         .info-tag { display: inline-block; font-size: 12px; color: #333; background: #f0f0f0; padding: 4px 8px; border-radius: 4px; margin-right: 5px; }
+
+        /* ===== 手机端适配 ===== */
+        @media (max-width: 600px) {
+            .sidebar {
+                top: 10px; left: 10px; right: 10px;
+                width: auto;            /* 占满整行宽度 */
+                max-height: 70vh;
+            }
+            .sidebar-header { padding: 12px 14px; }
+        }
     </style>
     <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyB5wHlaWUxsoxDrf0FoSexVIMEYCVAr0VE"></script>
 </head>
 <body>
 
-    <div class="sidebar">
-        <div class="filter-section">
-            <h4>筛选国家 (Country)</h4>
-            <input type="text" id="search-country" class="search-box" placeholder="搜索国家...">
-            <div class="checkbox-list" id="list-country"></div>
+    <div class="sidebar" id="sidebar">
+        <!-- 折叠/展开头部 -->
+        <div class="sidebar-header" id="sidebar-toggle">
+            <span>筛选条件</span>
+            <span class="header-right">
+                <span class="count-badge"><span id="count-display">0</span> 家</span>
+                <span class="toggle-icon">▼</span>
+            </span>
         </div>
 
-        <div class="filter-section">
-            <h4>筛选品牌 (Brand)</h4>
-            <div class="checkbox-list" id="list-brand"></div>
-        </div>
+        <!-- 可折叠的内容区 -->
+        <div class="sidebar-body">
+            <div class="filter-section">
+                <h4>筛选国家 (Country)</h4>
+                <input type="text" id="search-country" class="search-box" placeholder="搜索国家...">
+                <div class="checkbox-list" id="list-country"></div>
+            </div>
 
-        <div class="filter-section">
-            <h4>门店类型 (Store Type)</h4>
-            <div class="checkbox-list" id="list-facility"></div>
-        </div>
+            <div class="filter-section">
+                <h4>筛选品牌 (Brand)</h4>
+                <div class="checkbox-list" id="list-brand"></div>
+            </div>
 
-        <div class="result-count">
-            找到门店: <span id="count-display">0</span> 家
+            <div class="filter-section">
+                <h4>门店类型 (Store Type)</h4>
+                <div class="checkbox-list" id="list-facility"></div>
+            </div>
         </div>
     </div>
 
@@ -79,7 +124,7 @@
         let selectedBrands = new Set(); 
         let selectedFacilities = new Set(); 
 
-        // 1. 简化图标配置：使用 Google 官方红蓝圆点
+        // 1. 图标配置
         const brandIconsConfig = {
             "BYD": "https://maps.google.com/mapfiles/ms/icons/red-dot.png",
             "Denza": "https://maps.google.com/mapfiles/ms/icons/blue-dot.png",
@@ -91,12 +136,11 @@
             googleIcons[key] = {
                 url: url,
                 scaledSize: new google.maps.Size(36, 36),
-                // 圆点居中对齐，如果是水滴图钉请改为 Point(18, 36)
                 anchor: new google.maps.Point(18, 18) 
             };
         }
 
-        // 2. 去 Google 拉取数据
+        // 2. 拉取数据
         async function loadStoreData() {
             const API_URL = 'https://script.google.com/macros/s/AKfycbznfHpXR1Bym7IlZoew9dk-TnCTr1fy1TQRmTpPCoaqEs_AqnuchJSmTbOYGhdfXHuV_g/exec';
             
@@ -105,11 +149,9 @@
                 const rawData = await response.json();
                 
                 locationsData = rawData.map(row => {
-                    // 直接读取你的新列名
                     const brand = String(row.Brand).trim(); 
                     const facility = String(row['门店类型']).trim();
                     
-                    // 对应图片，如果没有匹配到就用默认灰点
                     let icon_key = brand;
                     if (!brandIconsConfig[icon_key]) icon_key = "Default";
 
@@ -121,7 +163,7 @@
                         lng: parseFloat(row.lng),
                         brand: brand,          
                         facility: facility,    
-                        businesstype: facility, // 弹窗里显示门店类型
+                        businesstype: facility,
                         icon_key: icon_key
                     };
                 });
@@ -235,15 +277,14 @@
                 selectedFacilities.has(item.facility)
             );
 
-            // ⚠️ 核心：去重统计（完美解决双品牌 -1 的问题）
-            // 只要名字和经纬度完全一样，Set 就只会记录一次
+            // 去重统计
             const uniqueStores = new Set();
             filteredData.forEach(item => {
                 uniqueStores.add(`${item.name}_${item.lat}_${item.lng}`);
             });
             document.getElementById('count-display').textContent = uniqueStores.size;
 
-            // 坐标防重叠（给重叠的图标加微小偏移量）
+            // 坐标防重叠
             const coordMap = new Map();
 
             filteredData.forEach((data, index) => {
@@ -255,8 +296,8 @@
 
                 if (coordMap.has(coordKey)) {
                     const count = coordMap.get(coordKey);
-                    const angle = count * (Math.PI / 2); // 90度散开
-                    const radius = 0.0002; // 偏移距离
+                    const angle = count * (Math.PI / 2);
+                    const radius = 0.0002;
                     finalLat += Math.sin(angle) * radius;
                     finalLng += Math.cos(angle) * radius;
                     coordMap.set(coordKey, count + 1);
@@ -297,7 +338,25 @@
             });
         }
 
-        window.onload = loadStoreData;
+        // 6. 折叠 / 展开逻辑
+        function setupSidebarToggle() {
+            const sidebar = document.getElementById('sidebar');
+            const header  = document.getElementById('sidebar-toggle');
+
+            // 手机端默认折叠（只留一行）
+            if (window.matchMedia('(max-width: 600px)').matches) {
+                sidebar.classList.add('collapsed');
+            }
+
+            header.addEventListener('click', () => {
+                sidebar.classList.toggle('collapsed');
+            });
+        }
+
+        window.onload = function () {
+            setupSidebarToggle();
+            loadStoreData();
+        };
     </script>
 </body>
 </html>
