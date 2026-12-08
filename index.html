@@ -284,13 +284,8 @@
                 selectedBrands.has(item.brand) && 
                 selectedFacilities.has(item.facility)
             );
-
-            // 去重统计
-            const uniqueStores = new Set();
-            filteredData.forEach(item => {
-                uniqueStores.add(`${item.name}_${item.lat}_${item.lng}`);
-            });
-            document.getElementById('count-display').textContent = uniqueStores.size;
+            
+            document.getElementById('count-display').textContent = filteredData.length;
 
             // 坐标防重叠
             const coordMap = new Map();
